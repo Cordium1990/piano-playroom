@@ -235,10 +235,30 @@ dialog p{font-size:13px;line-height:1.8}
 @supports(padding:max(0px)){
  main{padding-bottom:max(24px,env(safe-area-inset-bottom))}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.music-area{position:relative}
+.key-context{position:absolute;top:10px;left:0;right:0;text-align:center;font-size:12px;font-weight:bold;color:var(--green)}
+.music-area:has(.key-context:not([hidden])){padding-top:30px}
+.note-answers.chord-answers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.note-answers.chord-answers.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chord-answers .note-key strong{font-size:28px}
+.answer-burst{position:absolute;inset:8px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#f2f8eef5;border-radius:12px;pointer-events:none;z-index:2;animation:praise-pop .36s ease-out both}
+.answer-burst strong{font:bold clamp(28px,4vw,40px)/1.1 var(--serif);color:#236c43}
+.answer-burst span{font-size:11px;color:#527158}
+.answer-check{width:62px;height:62px;overflow:visible}
+.answer-check circle{fill:#d7eed3;stroke:#77b680;stroke-width:1.5}
+.answer-check path{fill:none;stroke:#267645;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:45;stroke-dashoffset:0;animation:draw-check .2s ease-out both}
+.exercise.answer-right{border-color:#8fbd8b;box-shadow:0 0 0 3px #8fbd8b20}
+.exercise.answer-wrong{animation:answer-shake .3s ease-in-out;background:#fff2ee;border-color:#cf7c6d}
+#errorWash{position:fixed;inset:0;z-index:50;pointer-events:none;background:#d84d37;opacity:.1;animation:error-wash .32s ease-out both}
+@keyframes praise-pop{0%{opacity:0;transform:scale(.88)}35%{opacity:1;transform:scale(1.025)}100%{opacity:1;transform:scale(1)}}
+@keyframes draw-check{from{stroke-dashoffset:45}to{stroke-dashoffset:0}}
+@keyframes answer-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+@keyframes error-wash{0%{opacity:0}25%{opacity:.13}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<div id="errorWash" aria-hidden="true" hidden></div>
 <div class="shell">
 <aside class="sidebar">
  <a class="brand" href="#" aria-label="Piano Playroom home">
@@ -248,7 +268,7 @@ dialog p{font-size:13px;line-height:1.8}
  <span class="nav-label">MAKE A LITTLE MUSIC</span>
  <nav class="game-nav" aria-label="Games">
   <button data-game="single" class="active"><span class="nav-number">01</span><span>Note Detective<small>Read one note</small></span></button>
-  <button data-game="chord"><span class="nav-number">02</span><span>Chord Puzzle<small>Find every note</small></span></button>
+  <button data-game="chord"><span class="nav-number">02</span><span>Chord Puzzle<small>Name the harmony</small></span></button>
   <button data-game="rhythm"><span class="nav-number">03</span><span>Rhythm Lab<small>Feel the pulse</small></span></button>
  </nav>
  <nav class="record-nav" aria-label="Student records">
@@ -272,11 +292,13 @@ dialog p{font-size:13px;line-height:1.8}
     <div class="exercise-bar"><span id="roundLabel">10 notes · timed challenge</span><span class="badge" id="rankStatus">READY WHEN YOU ARE</span></div>
     <div class="timer-strip"><div><span class="small-label">TIME</span><strong id="liveTimer">0.0<span>s</span></strong></div><div><span class="small-label">COMPLETED</span><strong id="completedCount">0 / 10</strong></div><div><span class="small-label" id="penaltyLabel">PENALTY</span><strong id="penaltyCount">+0.0<span>s</span></strong></div></div>
     <div class="music-area">
+     <span id="keyContext" class="key-context" hidden>C major · root-position chords</span>
      <div id="readyPanel"><span class="ready-mark" aria-hidden="true">♩</span><h2>A fresh little challenge.</h2><p id="readyText">Name 10 notes. Take your time to get them right.</p><button class="primary" id="startNotes">Start challenge →</button><small>Your timer starts when you tap Start.</small></div>
      <div id="notationWrap" hidden><div id="notation" role="img" aria-label="Music notation for this exercise"></div></div>
+     <div id="answerBurst" class="answer-burst" hidden aria-hidden="true"><svg viewBox="0 0 56 56" class="answer-check"><circle cx="28" cy="28" r="25"/><path d="M16 28l8 8 17-18"/></svg><strong id="answerPraise"></strong><span>Nicely done</span></div>
     </div>
     <div id="noteControls" hidden>
-     <div class="answer-title"><span id="answerInstruction">What is this note?</span><small>A–G keys also work</small></div>
+     <div class="answer-title"><span id="answerInstruction">What is this note?</span><small id="answerKeys">A–G keys also work</small></div>
      <div class="accidentals" id="accidentals" hidden><button data-accidental="natural" class="active">Natural</button><button data-accidental="#">♯ Sharp</button><button data-accidental="b">♭ Flat</button></div>
      <div id="noteAnswers" class="note-answers"></div><div id="selectedNotes" class="selected-notes" hidden></div>
      <div id="noteFeedback" class="feedback" role="status">Look carefully. You have got this.</div>
@@ -298,6 +320,7 @@ dialog p{font-size:13px;line-height:1.8}
     <label class="field">Difficulty<select id="level"></select></label>
     <p id="difficultyDescription" class="setting-note">Five familiar natural notes.</p>
     <label class="field" id="namingField">Note labels<select id="naming"><option value="letter">Letter names</option><option value="solfege">Fixed do</option></select></label>
+    <label class="check-field" id="gameSoundsField"><input id="gameSounds" type="checkbox" checked>Game sounds</label>
     <div id="rhythmSettings" hidden><label class="field">Tempo <span><b id="tempoValue">72</b> BPM</span><input type="range" id="tempo" min="40" max="120" value="72"></label><p class="setting-note">Start gently: 60–80 BPM.</p><label class="check-field"><input type="checkbox" id="metronome" checked>Metronome while playing</label><label class="check-field"><input type="checkbox" id="tapSound" checked>Sound when I tap</label></div>
     <div class="setting-tip"><strong>One fair little race.</strong><p id="fairRule">Leaderboards compare the same clef and difficulty. Help is welcome, but assisted rounds stay off the board.</p></div>
     <div class="personal-best"><span class="small-label">YOUR BEST IN THIS CHALLENGE</span><strong id="personalBest">—</strong><small id="personalBestNote">Choose a student to keep your progress.</small></div>
@@ -310,6 +333,7 @@ dialog p{font-size:13px;line-height:1.8}
    <label class="field">Game<select id="filterGame"><option value="single">Note Detective</option><option value="chord">Chord Puzzle</option><option value="rhythm">Rhythm Lab</option></select></label>
    <label class="field" id="filterClefField">Clef<select id="filterClef"><option value="treble">Treble</option><option value="bass">Bass</option></select></label>
    <label class="field">Level<select id="filterLevel"></select></label>
+   <label class="field" id="filterVersionField">Challenge version<select id="filterVersion"><option value="auto-v3">Current · auto-next</option><option value="legacy">Previous version</option></select></label>
    <label class="field" id="filterBpmField" hidden>Tempo (BPM)<select id="filterBpm"></select></label>
    <label class="field" id="filterMetroField" hidden>Metronome<select id="filterMetro"><option value="on">On</option><option value="off">Off</option></select></label>
   </div>
@@ -502,6 +526,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Musi
   }
   function validateConfig(config) {
     requireValid(config && typeof config === 'object', 'game configuration');
+    requireValid(config.rulesVersion === undefined || config.rulesVersion === 'auto-v3', 'rules version');
     requireValid(['single', 'chord', 'rhythm'].includes(config.game), 'game');
     const rhythm = config.game === 'rhythm';
     requireValid(rhythm ? config.clef === 'none' :
@@ -513,11 +538,11 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Musi
   }
   const RUN_FIELDS = ['id', 'studentId', 'game', 'clef', 'level', 'bpm',
     'metronome', 'elapsedMs', 'mistakes', 'accuracy', 'assisted',
-    'completedAt', 'completed', 'boardKey', 'adjustedMs'];
+    'completedAt', 'completed', 'boardKey', 'adjustedMs', 'rulesVersion'];
   const INPUT_FIELDS = RUN_FIELDS.filter(key =>
-    !['id', 'completedAt', 'boardKey', 'adjustedMs'].includes(key));
+    !['id', 'completedAt', 'boardKey', 'adjustedMs', 'rulesVersion'].includes(key));
   function canonicalRun(input, students, imported = false) {
-    objectFields(input, RUN_FIELDS, imported ? RUN_FIELDS : INPUT_FIELDS);
+    objectFields(input, RUN_FIELDS, imported ? RUN_FIELDS.filter(k=>k!=='rulesVersion') : INPUT_FIELDS);
     validateConfig(input);
     const studentId = identifier(input.studentId);
     requireValid(students.some(student => student.id === studentId), 'student reference');
@@ -544,7 +569,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Musi
   }
   function boardKey(config) {
     validateConfig(config);
-    return [RULES_VERSION, config.game, config.clef, config.level,
+    return [config.rulesVersion || RULES_VERSION, config.game, config.clef, config.level,
       config.bpm, config.metronome ? 'on' : 'off'].join('|');
   }
   function chronological(a, b) {
@@ -742,9 +767,49 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Musi
   return { createStore, boardKey, STORAGE_KEY, RULES_VERSION };
 });
 </script>
+<script>(function(){
+'use strict';
+// All functions are relative to the explicitly displayed C-major tonic.
+const levels={
+ 1:['Ⅰ','Ⅳ','Ⅴ7'],
+ 2:['Ⅰ','ⅱ','ⅲ','Ⅳ','Ⅴ','Ⅴ7','ⅵ','ⅶ°'],
+ 3:['Ⅰmaj7','ⅱ7','ⅲ7','Ⅳmaj7','Ⅴ7','ⅵ7','ⅶø7','Ⅴ7/Ⅴ','Ⅴ7/ⅱ','Ⅴ7/ⅵ','ⅳ','♭Ⅵ','♭Ⅶ']
+};
+const chords={
+ 'Ⅰ':['c','e','g'],'Ⅳ':['f','a','c'],'Ⅴ':['g','b','d'],'Ⅴ7':['g','b','d','f'],
+ 'ⅱ':['d','f','a'],'ⅲ':['e','g','b'],'ⅵ':['a','c','e'],'ⅶ°':['b','d','f'],
+ 'Ⅰmaj7':['c','e','g','b'],'ⅱ7':['d','f','a','c'],'ⅲ7':['e','g','b','d'],
+ 'Ⅳmaj7':['f','a','c','e'],'ⅵ7':['a','c','e','g'],'ⅶø7':['b','d','f','a'],
+ 'Ⅴ7/Ⅴ':['d','f#','a','c'],'Ⅴ7/ⅱ':['a','c#','e','g'],'Ⅴ7/ⅵ':['e','g#','b','d'],
+ 'ⅳ':['f','ab','c'],'♭Ⅵ':['ab','c','eb'],'♭Ⅶ':['bb','d','f']
+};
+function choices(level){
+ if(!Number.isInteger(level)||!levels[level])throw Error('Invalid chord level.');
+ return [...levels[level]];
+}
+function question(clef,level,rng=Math.random){
+ if(!['treble','bass'].includes(clef))throw Error('Invalid clef.');
+ const pool=choices(level),value=rng();
+ if(!Number.isFinite(value)||value<0||value>=1)throw Error('Invalid random value.');
+ const label=pool[Math.floor(value*pool.length)],spelling=chords[label];
+ let octave=clef==='bass'?2:4,previous=-1;
+ const notes=spelling.map(pitch=>{
+  const letter='cdefgab'.indexOf(pitch[0]);
+  if(letter<=previous)octave++;
+  previous=letter;return pitch+'/'+octave;
+ });
+ return {notes,answers:[label],functionLabel:label,key:'C major',task:'function',
+  root:spelling[0][0].toUpperCase()+spelling[0].slice(1),inversion:0};
+}
+const api={choices,question};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+else window.PianoChordQuality=api;
+})();
+</script>
 <script>(function(root){
 'use strict';
 const M=typeof module!=='undefined'&&module.exports?require('../core.js'):root.MusicCore;
+const Q=typeof module!=='undefined'&&module.exports?require('./chord-quality.js'):root.PianoChordQuality;
 function createChallenge(config,{clock=()=>performance.now(),rng=Math.random}={}){
  const rhythm=config.game==='rhythm';
  if(!['single','chord','rhythm'].includes(config.game)||
@@ -757,7 +822,7 @@ function createChallenge(config,{clock=()=>performance.now(),rng=Math.random}={}
  const patternIndices=[0,1,2,3,1,2];let patternIndex=0;
  const deck=Array.from({length:rhythm?3:10},()=>rhythm?
   M.rhythmQuestion(config.level,()=>patternIndices[patternIndex++]/4):
-  M.noteQuestion(config.clef,config.level,config.game,rng));
+  config.game==='chord'?Q.question(config.clef,config.level,rng):M.noteQuestion(config.clef,config.level,config.game,rng));
  function elapsed(){return s.startedAt===null?0:Math.max(1,Math.round((s.finishedAt??clock())-s.startedAt));}
  function snapshot(){return JSON.parse(JSON.stringify({...s,question:deck[s.index],elapsedMs:elapsed()}));}
  function start(){if(s.status!=='ready')throw Error('This round has already started.');s.startedAt=clock();s.status='active';}
@@ -792,7 +857,12 @@ function createChallenge(config,{clock=()=>performance.now(),rng=Math.random}={}
  function cancel(){if(s.status==='active'||s.status==='ready'){s.status='cancelled';s.finishedAt=clock();}}
  return {start,answer,advance,recordRhythm,snapshot,result,assist,cancel};
 }
-const api={createChallenge};
+function gradeAnswer(ms,game,hadMistake=false){
+ if(hadMistake)return 'Good!';
+ const [excellent,great]=game==='chord'?[3000,6000]:[1500,3500];
+ return ms<=excellent?'Excellent!':ms<=great?'Great!':'Good!';
+}
+const api={createChallenge,gradeAnswer};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PianoChallenge=api;
 })(typeof window!=='undefined'?window:globalThis);
 </script>
@@ -881,6 +951,15 @@ async function playNotes(notes){
  await unlock();if(token!==generation)return;
  notes.forEach(n=>tone(440*Math.pow(2,(M.midi(n)-69)/12),audio.currentTime+.02,.8,.2/notes.length));
 }
+async function feedback(correct,grade){
+ stop();const token=generation;
+ await unlock();if(token!==generation)return;
+ const t=audio.currentTime+.008;
+ if(correct){
+  const pitches=grade==='Excellent!'?[659.25,880,1174.66]:grade==='Great!'?[659.25,880]:[783.99,1046.5];
+  pitches.forEach((f,i)=>tone(f,t+i*.065,.16,.07));
+ }else{tone(196,t,.11,.08,true);tone(164.81,t+.065,.12,.045,true);}
+}
 async function playRhythm(question,options){
  stop();const token=generation;
  await unlock();if(token!==generation)return false;
@@ -919,7 +998,7 @@ function tap(sound=true){
  if(sound)tone(430,audio.currentTime+.003,.08,.18,true);
  return true;
 }
-window.PianoMusic={drawNotes,drawRhythm,playNotes,playRhythm,tap,stop,clock,
+window.PianoMusic={drawNotes,drawRhythm,playNotes,playRhythm,tap,stop,clock,feedback,unlock,
  audioState:()=>audio?.state||'uninitialized',
  snapshot:()=>run?{kind:run.kind,start:run.start,beat:run.beat,taps:[...run.taps]}:null};
 })();
@@ -929,11 +1008,22 @@ window.PianoMusic={drawNotes,drawRhythm,playNotes,playRhythm,tap,stop,clock,
 const $=id=>document.getElementById(id),D=PianoData,C=PianoChallenge,P=PianoMusic;
 const GAMES={single:'Note Detective',chord:'Chord Puzzle',rhythm:'Rhythm Lab'};
 const NOTE_LEVELS=['Beginner','Explorer','Challenger'];
+const CHORD_LEVELS=['Easy','Medium','Hard'];
 const RHYTHM_LEVELS=['Steady steps','Little runners','Room for rests','Dotted & syncopated','Sixteenth-note mix'];
 const SOL={C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
 let store=null,studentId=null,session=null,sessionStudent=null,pendingRun=null;
 let game='single',view='play',selected=[],accidental='natural',busy=false,timerId=0,tapFlash=0;
 let lastSaved=null;
+let answerTimer=0,answerLocked=false,questionStartedAt=0,questionMistake=false;
+let chordOptions=[];
+function shuffled(values){
+ const a=[...values];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;
+}
+function clearAnswerFeedback(){
+ clearTimeout(answerTimer);answerTimer=0;answerLocked=false;
+ document.querySelector('.exercise').classList.remove('answer-right','answer-wrong');
+ $('answerBurst').hidden=true;$('errorWash').hidden=true;
+}
 function text(id,value){$(id).textContent=value;}
 function node(tag,content,cls){const e=document.createElement(tag);if(content!==undefined)e.textContent=content;if(cls)e.className=cls;return e;}
 function seconds(ms){return (ms/1000).toFixed(1)+'s';}
@@ -955,17 +1045,17 @@ function renderStudent(){
  $('deleteStudent').disabled=!studentId||!store;
 }
 function config(){
- return {game,clef:game==='rhythm'?'none':$('clef').value,level:Number($('level').value),
+ return {...(game==='rhythm'?{}:{rulesVersion:'auto-v3'}),game,clef:game==='rhythm'?'none':$('clef').value,level:Number($('level').value),
   bpm:game==='rhythm'?Number($('tempo').value):0,metronome:game==='rhythm'&&$('metronome').checked};
 }
 function filters(){
  const g=$('filterGame').value;
- return {game:g,clef:g==='rhythm'?'none':$('filterClef').value,level:Number($('filterLevel').value),
+ return {...(g!=='rhythm'&&$('filterVersion').value==='auto-v3'?{rulesVersion:'auto-v3'}:{}),game:g,clef:g==='rhythm'?'none':$('filterClef').value,level:Number($('filterLevel').value),
   bpm:g==='rhythm'?Number($('filterBpm').value):0,metronome:g==='rhythm'&&$('filterMetro').value==='on'};
 }
 function conditionLabel(c){
  return GAMES[c.game]+' · '+(c.game==='rhythm'?`Level ${c.level} · ${c.bpm} BPM · metronome ${c.metronome?'on':'off'}`:
-  `${c.clef==='treble'?'Treble':'Bass'} · ${NOTE_LEVELS[c.level-1]}`);
+  `${c.clef==='treble'?'Treble':'Bass'} · ${(c.game==='chord'&&c.rulesVersion?CHORD_LEVELS:NOTE_LEVELS)[c.level-1]} · ${c.rulesVersion?'Auto-next':'Previous version'}`);
 }
 function active(){return session?.snapshot().status==='active';}
 function askToLeave(){
@@ -978,6 +1068,7 @@ function askToLeave(){
  abandon();return true;
 }
 function abandon(message){
+ clearAnswerFeedback();
  P.stop();busy=false;session?.cancel();clearInterval(timerId);
  document.querySelectorAll('#beats i').forEach(e=>e.classList.remove('active'));
  setLocked(false);if(message)toast(message);
@@ -986,9 +1077,9 @@ function setLocked(locked){
  for(const id of ['clef','level','naming','tempo','metronome'])$(id).disabled=locked;
  $('cancelRound').hidden=!locked;
 }
-function refreshLevels(select,g,chosen=1){
+function refreshLevels(select,g,chosen=1,legacy=false){
  select.replaceChildren();
- const levels=g==='rhythm'?RHYTHM_LEVELS:NOTE_LEVELS;
+ const levels=g==='rhythm'?RHYTHM_LEVELS:g==='chord'&&!legacy?CHORD_LEVELS:NOTE_LEVELS;
  levels.forEach((name,i)=>select.append(new Option((i+1)+' · '+name,i+1)));
  select.value=String(Math.min(chosen,levels.length));
 }
@@ -1007,7 +1098,8 @@ function resetGame(){
  text('penaltyLabel',game==='rhythm'?'ATTEMPTS':'PENALTY');text('penaltyCount',game==='rhythm'?'0':'+0.0s');
  text('roundLabel',game==='rhythm'?'3 rhythms · timed challenge':game==='chord'?'10 chords · timed challenge':'10 notes · timed challenge');
  text('roundRules',game==='rhythm'?'3 passes at 80+ · count-ins & retries included':'10 correct answers · +3 seconds per mistake');
- text('readyText',game==='chord'?'Find all the notes in 10 combinations.':'Name 10 notes. Take your time to get them right.');
+ text('readyText',game==='chord'?'Recognize 10 chords in C major. Choose the Roman numeral.':'Name 10 notes. Take your time to get them right.');
+ $('keyContext').hidden=game!=='chord';
  if(game==='rhythm')P.drawRhythm($('notation'),session.snapshot().question);
  updateDescriptions();updatePersonalBest();
 }
@@ -1016,7 +1108,7 @@ function updateDescriptions(){
  text('difficultyDescription',game==='rhythm'?[
   'Quarter and half notes.','Even pairs of eighth notes.','Quarter and eighth rests.',
   'Dotted notes and syncopation.','Eighth and sixteenth combinations.'][lv-1]:game==='chord'?[
-  'Two-note intervals.','Natural-note triads.','Accidentals and triad inversions.'][lv-1]:[
+  'C major: Ⅰ, Ⅳ and Ⅴ7. Three choices.','C major: add ii, iii, V, vi and vii°. Four choices.','Sevenths, secondary dominants and borrowed chords. Four choices.'][lv-1]:[
   'Five familiar natural notes.','A wider range, including ledger lines.','A wider range with sharps and flats.'][lv-1]);
  text('fairRule',game==='rhythm'?
   'Pass the same three patterns. Boards separate level, tempo and metronome. Retries take time; accuracy comes first.':
@@ -1033,12 +1125,12 @@ function showGame(g){
  $('playView').hidden=false;$('recordsView').hidden=true;
  document.querySelectorAll('[data-game]').forEach(b=>b.classList.toggle('active',b.dataset.game===g));
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));
- $('clefField').hidden=g==='rhythm';$('namingField').hidden=g==='rhythm';$('rhythmSettings').hidden=g!=='rhythm';
+ $('clefField').hidden=g==='rhythm';$('namingField').hidden=g!=='single';$('rhythmSettings').hidden=g!=='rhythm';$('gameSoundsField').hidden=g==='rhythm';
  refreshLevels($('level'),g);
  text('chapter',(g==='single'?'01 / ':g==='chord'?'02 / ':'03 / ')+GAMES[g].toUpperCase());
  text('gameTitle',g==='single'?'Meet your next note.':g==='chord'?'Find their harmony.':'Let the rhythm find you.');
  text('gameSubtitle',g==='single'?'Find its place on the stave, then give it a name.':
-  g==='chord'?'Read from bottom to top. Choose every note in the chord.':
+  g==='chord'?'Read the harmony in C major. Choose its Roman numeral.':
   'Listen, count, tap. Accuracy first. A little quicker each time.');
  resetGame();
 }
@@ -1060,63 +1152,82 @@ function updateTimer(){
 }
 function pitchName(n){return ($('naming').value==='solfege'?SOL[n[0]]:n[0])+n.slice(1).replace('#','♯').replace('b','♭');}
 function renderAnswers(){
- const s=session.snapshot(),locked=!active()||s.waiting;
+ const s=session.snapshot(),locked=!active()||s.waiting||answerLocked,chord=game==='chord';
+ const options=chord?chordOptions:['C','D','E','F','G','A','B'].map(n=>n+(accidental==='natural'?'':accidental));
  $('noteAnswers').replaceChildren();
- for(const letter of ['C','D','E','F','G','A','B']){
-  const n=letter+(accidental==='natural'?'':accidental);
+ $('noteAnswers').className='note-answers'+(chord?' chord-answers'+(options.length===3?' three':''):'');
+ options.forEach((n,i)=>{
   const b=node('button',undefined,'note-key'+(selected.includes(n)?' selected':''));
   b.dataset.note=n;b.disabled=locked;b.setAttribute('aria-pressed',String(selected.includes(n)));
-  b.append(node('strong',pitchName(n)),node('small',$('naming').value==='letter'?SOL[letter]:letter));
+  b.append(node('strong',chord?n:pitchName(n)),node('small',chord?'Press '+(i+1):$('naming').value==='letter'?SOL[n[0]]:n[0]));
   b.onclick=()=>choose(n);$('noteAnswers').append(b);
- }
- $('selectedNotes').hidden=game!=='chord';$('selectedNotes').replaceChildren();
- if(game==='chord'){
-  $('selectedNotes').append(node('span',`Selected ${selected.length} of ${s.question.notes.length}: `));
-  selected.forEach(n=>{const b=node('button',pitchName(n)+' ×');b.disabled=locked;b.onclick=()=>choose(n);$('selectedNotes').append(b);});
- }
- $('checkChord').hidden=game!=='chord'||s.waiting;
- $('checkChord').disabled=locked||selected.length!==s.question.notes.length;
- $('nextNote').hidden=!s.waiting||s.status==='complete';
+ });
+ $('selectedNotes').hidden=true;$('selectedNotes').replaceChildren();
+ $('checkChord').hidden=true;$('nextNote').hidden=true;
 }
 function nextQuestion(){
+ clearAnswerFeedback();questionMistake=false;
  const s=session.snapshot();selected=[];accidental='natural';
+ if(game==='chord'){
+  const pool=PianoChordQuality.choices(s.config.level),answer=s.question.answers[0];
+  chordOptions=s.config.level===1?pool:shuffled([answer,...shuffled(pool.filter(n=>n!==answer)).slice(0,3)]);
+ }
  document.querySelectorAll('[data-accidental]').forEach(b=>b.classList.toggle('active',b.dataset.accidental===accidental));
- $('accidentals').hidden=s.config.level<3;$('noteHint').hidden=true;
- text('answerInstruction',game==='chord'?`Find all ${s.question.notes.length} notes.`:'What is this note?');
+ $('accidentals').hidden=game==='chord'||s.config.level<3;$('noteHint').hidden=true;
+ text('answerInstruction',game==='chord'?'Which chord is this in C major?':'What is this note?');
+ text('answerKeys',game==='chord'?'Number keys also work':'A–G keys also work');
  $('noteFeedback').className='feedback';text('noteFeedback','Look carefully. You have got this.');
  P.drawNotes($('notation'),s.question,s.config.clef);renderAnswers();updateTimer();
+ questionStartedAt=performance.now();
 }
 function startNotes(){
  if(active()||!needStudent())return;
  if(session.snapshot().status!=='ready')resetGame();
  startSession();$('readyPanel').hidden=true;$('notationWrap').hidden=false;$('noteControls').hidden=false;
  nextQuestion();
+ if($('gameSounds').checked)P.unlock().catch(()=>{});
 }
 function choose(n){
- const s=session?.snapshot();if(!active()||s.waiting||game==='rhythm')return;
- if(game==='single'){selected=[n];answerNotes();return;}
- if(selected.includes(n))selected=selected.filter(x=>x!==n);
- else if(selected.length<s.question.notes.length)selected.push(n);
- else{text('noteFeedback','Remove one selected note before adding another.');}
- renderAnswers();
+ const s=session?.snapshot();if(!active()||s.waiting||answerLocked||game==='rhythm')return;
+ if(game==='chord'&&!chordOptions.includes(n))return;
+ selected=[n];answerNotes();
 }
 function answerNotes(){
- const s=session?.snapshot();if(!active()||s.waiting||selected.length!==s.question.notes.length)return;
+ const s=session?.snapshot();if(!active()||s.waiting||answerLocked||selected.length!==1)return;
  const result=session.answer(selected);
+ const owner=session,grade=C.gradeAnswer(performance.now()-questionStartedAt,game,questionMistake);
+ answerLocked=true;
  $('noteFeedback').className='feedback '+(result.correct?'good':'bad');
- text('noteFeedback',result.correct?'Correct. Nicely read!':'Not quite. Try again. +3 seconds.');
- if(!result.correct)selected=[];
- renderAnswers();updateTimer();if(result.complete)finishRound();
+ text('noteFeedback',result.correct?grade+' Next question…':'Not quite. Try again. +3 seconds.');
+ if(result.correct){
+  text('answerPraise',grade);$('answerBurst').hidden=false;
+  document.querySelector('.exercise').classList.add('answer-right');
+ }else{
+  selected=[];questionMistake=true;$('errorWash').hidden=false;
+  document.querySelector('.exercise').classList.add('answer-wrong');
+ }
+ renderAnswers();updateTimer();
+ if(result.complete)finishRound(400);
+ else answerTimer=setTimeout(()=>{
+  if(session!==owner||!active())return;
+  if(result.correct){session.advance();nextQuestion();}
+  else{clearAnswerFeedback();renderAnswers();}
+ },result.correct?400:320);
+ if($('gameSounds').checked)P.feedback(result.correct,grade).catch(()=>{});
 }
 function markAssisted(){
  if(active())session.assist();updateTimer();
 }
 async function listenNote(){
- if(!active())return;markAssisted();
+ if(!active()||answerLocked)return;markAssisted();
  try{await P.playNotes(session.snapshot().question.notes);}catch(e){toast(e.message,true);}
 }
 function hintNote(){
- if(!active())return;markAssisted();$('noteHint').hidden=false;
+ if(!active()||answerLocked)return;markAssisted();$('noteHint').hidden=false;
+ if(game==='chord'){
+  text('noteHint',session.snapshot().config.level===1?'In C major: Ⅰ is C–E–G; Ⅳ is F–A–C; Ⅴ7 is G–B–D–F.':
+   'Read the root in C major. Uppercase numerals are major; lowercase are minor. ° means diminished; ø7 means half-diminished. V7/x is the dominant seventh of x.');return;
+ }
  text('noteHint',session.snapshot().config.clef==='treble'?
   'Treble lines, bottom to top: E G B D F. Spaces: F A C E. ♯ raises a note; ♭ lowers it.':
   'Bass lines, bottom to top: G B D F A. Spaces: A C E G. ♯ raises a note; ♭ lowers it.');
@@ -1125,7 +1236,7 @@ function roundOutput(){
  const r=session.result();
  return {studentId:sessionStudent,game:r.game,clef:r.clef,level:r.level,bpm:r.bpm,
   metronome:r.metronome,elapsedMs:r.elapsedMs,mistakes:r.mistakes,accuracy:r.accuracy,
-  assisted:r.assisted,completed:true,completedAt:new Date().toISOString(),
+  ...(r.rulesVersion?{rulesVersion:r.rulesVersion}:{}),assisted:r.assisted,completed:true,completedAt:new Date().toISOString(),
   id:crypto.randomUUID?.()||('run-'+Date.now()+'-'+Math.random().toString(36).slice(2))};
 }
 function comparisonText(delta,first='First recorded round — a lovely starting point.'){return delta===null?first:
@@ -1143,7 +1254,7 @@ function persistResult(){
    comparisonText(p.deltaPreviousMs)+(p.deltaBestMs!==null&&p.deltaBestMs>0?' A new personal best!':''));
  }catch(e){storageError(e);text('saveStatus','Save not confirmed. Your result is still here. Tap Retry saving to reload records and try again. '+e.message);$('retrySave').hidden=false;}
 }
-function finishRound(){
+function finishRound(delay=0){
  clearInterval(timerId);P.stop();busy=false;setLocked(false);updateTimer();
  const r=session.result();pendingRun=roundOutput();
  text('resultStudent',fullName(store?.getStudent(sessionStudent))+' · '+conditionLabel(r));
@@ -1155,7 +1266,10 @@ function finishRound(){
  text('resultComparison','Saving your result…');persistResult();
  $('newRound').hidden=false;$('startRhythm').hidden=true;$('nextRhythm').hidden=true;
  $('demoRhythm').disabled=true;$('tapPad').disabled=true;
- $('resultDialog').showModal();
+ if(delay){
+  const owner=session;
+  answerTimer=setTimeout(()=>{if(session===owner&&view==='play'){clearAnswerFeedback();$('resultDialog').showModal();}},delay);
+ }else $('resultDialog').showModal();
 }
 function rhythmButtons(){
  const s=session.snapshot();
@@ -1221,13 +1335,14 @@ function openStudents(){
  if(!$('studentList').children.length)$('studentList').append(node('p','No students yet. Add your first musician below.','muted'));
  text('studentError','');$('studentDialog').showModal();
 }
-function populateFilterLevels(level=1){refreshLevels($('filterLevel'),$('filterGame').value,level);}
+function populateFilterLevels(level=1){refreshLevels($('filterLevel'),$('filterGame').value,level,$('filterVersion').value==='legacy');}
 function showRecords(type){
  if(!askToLeave())return;P.stop();view=type;clearToast();
  $('playView').hidden=true;$('recordsView').hidden=false;
  document.querySelectorAll('[data-game]').forEach(b=>b.classList.remove('active'));
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===type));
  const c=config();$('filterGame').value=c.game;$('filterClef').value=c.clef==='none'?'treble':c.clef;
+ $('filterVersion').value='auto-v3';
  populateFilterLevels(c.level);$('filterBpm').value=String(c.bpm||72);$('filterMetro').value=c.metronome?'on':'off';
  renderRecords();
 }
@@ -1243,6 +1358,7 @@ function table(headers){
 }
 function renderRecords(){
  const c=filters(),rhythm=c.game==='rhythm',key=D.boardKey(c);
+ $('filterVersionField').hidden=rhythm;
  $('filterClefField').hidden=rhythm;$('filterBpmField').hidden=!rhythm;$('filterMetroField').hidden=!rhythm;
  text('recordContext',conditionLabel(c));$('recordsContent').replaceChildren();
  text('recordsTitle',view==='leaderboard'?'The studio leaderboard.':'Every little step counts.');
@@ -1360,7 +1476,8 @@ $('deleteStudent').onclick=()=>{
  catch(e){text('studentError',e.message);}
 };
 $('startNotes').onclick=startNotes;$('checkChord').onclick=answerNotes;
-$('nextNote').onclick=()=>{if(active()&&session.snapshot().waiting){session.advance();nextQuestion();}};
+$('nextNote').onclick=()=>{};
+$('gameSounds').onchange=()=>{if(!$('gameSounds').checked&&game!=='rhythm')P.stop();};
 $('listenNote').onclick=listenNote;$('hintNote').onclick=hintNote;
 $('demoRhythm').onclick=()=>playRhythm('demo');$('startRhythm').onclick=()=>playRhythm('record');$('nextRhythm').onclick=nextRhythm;
 $('tapPad').onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();tap();};
@@ -1379,6 +1496,7 @@ document.querySelectorAll('[data-accidental]').forEach(b=>b.onclick=()=>{
 $('viewBoard').onclick=()=>showRecords('leaderboard');$('backToGame').onclick=()=>showGame(game);
 $('filterGame').onchange=()=>{populateFilterLevels();renderRecords();};
 for(const id of ['filterClef','filterLevel','filterBpm','filterMetro'])$(id).onchange=renderRecords;
+$('filterVersion').onchange=()=>{populateFilterLevels(Number($('filterLevel').value));renderRecords();};
 for(let bpm=40;bpm<=120;bpm++)$('filterBpm').append(new Option(String(bpm),bpm));
 $('helpButton').onclick=$('installHelp').onclick=openHelp;
 $('backupButton').onclick=$('backupFooter').onclick=openBackup;
@@ -1402,9 +1520,12 @@ document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.ctrlKey||e.altKey||e.metaKey||view!=='play')return;
  if(game==='rhythm'&&e.code==='Space'){e.preventDefault();if(!e.repeat)tap();return;}
  if(e.repeat)return;
+ if(game==='chord'){
+  if(/^[1-4]$/.test(e.key)){e.preventDefault();const choice=chordOptions[Number(e.key)-1];if(choice)choose(choice);}return;
+ }
  if(/^[a-g]$/i.test(e.key)){e.preventDefault();choose(e.key.toUpperCase()+(accidental==='natural'?'':accidental));}
  if(e.key==='Enter'&&e.target.tagName!=='BUTTON'&&active()){
-  e.preventDefault();if(session.snapshot().waiting)$('nextNote').click();else if(game==='chord')answerNotes();
+  e.preventDefault();if(!session.snapshot().waiting&&game==='chord')answerNotes();
  }
 });
 document.addEventListener('visibilitychange',()=>{

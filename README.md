@@ -5,13 +5,13 @@ English touch-friendly piano teaching games for George Piano Studio.
 **Play:** https://cordium1990.github.io/piano-playroom/
 
 - **Note Detective:** treble/bass single-note reading at three levels.
-- **Chord Puzzle:** dyads and triads, with inversions and accidentals at higher levels.
+- **Chord Puzzle:** Roman-numeral harmony in C major, not constituent-note selection. Easy: Ⅰ / Ⅳ / Ⅴ7, exactly three choices. Medium adds ii, iii, V, vi, vii°. Hard includes sevenths, secondary dominants and borrowed chords, such as Imaj7, ii7, V7/V and iv. Medium and Hard show four candidates per question. Chords are root-position; V7 has all four notes.
 - **Rhythm Lab:** five levels, four-beat count-ins and three two-bar patterns per challenge.
 - Student first/last names, timed leaderboards, personal bests and attempt-by-attempt progress.
 
 ## iPad
 
-Open the link in Safari. Optionally use Share → Add to Home Screen. Open once online and wait for **Ready offline** before disconnecting. Speaker/wired audio is recommended; Bluetooth latency can affect rhythm scores. The app assesses taps and pitch-name choices, not recorded piano performances.
+Open the link in Safari. Optionally use Share → Add to Home Screen. Open once online and wait for **Ready offline** before disconnecting. Speaker/wired audio is recommended; Bluetooth latency can affect rhythm scores. The app assesses taps, pitch-name choices and harmonic-function choices, not recorded piano performances.
 
 ## Records and privacy
 
@@ -22,6 +22,10 @@ Use **Backup & restore → Export backup** regularly and check that the JSON fil
 If moving from a local/LAN address to this website, export from the old address and restore the JSON file here. Changing origin (host, protocol or port) changes the storage area. Safari and Home Screen apps may also have separate storage: export/import when switching.
 
 ## Ranking rules
+
+Correct note/chord answers show a check and automatically advance after 400 ms, with Excellent / Great / Good speed feedback. Mistakes give a short red shake and a gentle error sound. Game sounds can be muted; reduced-motion preferences are respected.
+
+New auto-next / harmonic-function rounds have separate boards from the old manual-Next / constituent-note game. Choose **Challenge version → Previous version** to view old results. Existing student records are retained. Close old app tabs and reopen after an update; do not clear website data to update.
 
 Complete 10 correct note/chord answers; every wrong submission adds 3 seconds. Rhythm challenges require three passes of at least 80 points each; count-ins, retries and time between patterns count toward the total. Boards separate game, clef and difficulty; rhythm boards additionally separate tempo and metronome settings. Each student has one best unassisted entry per board. Assisted completed rounds remain in history but are excluded from rankings and unassisted progress comparisons.
 
