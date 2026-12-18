@@ -5,7 +5,7 @@ English touch-friendly piano teaching games for George Piano Studio.
 **Play:** https://cordium1990.github.io/piano-playroom/
 
 - **Note Detective:** treble/bass single-note reading at three levels.
-- **Chord Puzzle:** Roman-numeral harmony in C major, not constituent-note selection. Easy: Ⅰ / Ⅳ / Ⅴ7, exactly three choices. Medium adds ii, iii, V, vi, vii°. Hard includes sevenths, secondary dominants and borrowed chords, such as Imaj7, ii7, V7/V and iv. Medium and Hard show four candidates per question. Chords are root-position; V7 has all four notes.
+- **Chord Puzzle:** Roman-numeral harmony in C major, not constituent-note selection. Easy: Ⅰ / Ⅳ / Ⅴ7, exactly three choices. Medium adds ii, iii, V, vi, vii°. Hard includes sevenths, secondary dominants and borrowed chords, such as Imaj7, ii7, V7/V and iv. Medium and Hard show four candidates per question. The optional **Include inversions** switch mixes root position with first/second inversions and, for seventh chords, third inversion. Off keeps root position only. The answer remains the chord's Roman numeral; V7 always has all four notes. Root-only and inversion-enabled rounds have separate boards and progress baselines.
 - **Rhythm Lab:** five levels, four-beat count-ins and three two-bar patterns per challenge.
 - Student first/last names, timed leaderboards, personal bests and attempt-by-attempt progress.
 

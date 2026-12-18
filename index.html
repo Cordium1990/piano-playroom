@@ -319,6 +319,7 @@ dialog p{font-size:13px;line-height:1.8}
     <label class="field" id="clefField">Clef<select id="clef"><option value="treble">Treble clef</option><option value="bass">Bass clef</option></select></label>
     <label class="field">Difficulty<select id="level"></select></label>
     <p id="difficultyDescription" class="setting-note">Five familiar natural notes.</p>
+    <div id="inversionsField" hidden><label class="check-field"><input id="inversions" type="checkbox" aria-describedby="inversionsDescription">Include inversions</label><p class="setting-note" id="inversionsDescription">Mix root position with inversions. Name the chord, not its bass note.</p></div>
     <label class="field" id="namingField">Note labels<select id="naming"><option value="letter">Letter names</option><option value="solfege">Fixed do</option></select></label>
     <label class="check-field" id="gameSoundsField"><input id="gameSounds" type="checkbox" checked>Game sounds</label>
     <div id="rhythmSettings" hidden><label class="field">Tempo <span><b id="tempoValue">72</b> BPM</span><input type="range" id="tempo" min="40" max="120" value="72"></label><p class="setting-note">Start gently: 60–80 BPM.</p><label class="check-field"><input type="checkbox" id="metronome" checked>Metronome while playing</label><label class="check-field"><input type="checkbox" id="tapSound" checked>Sound when I tap</label></div>
@@ -334,6 +335,7 @@ dialog p{font-size:13px;line-height:1.8}
    <label class="field" id="filterClefField">Clef<select id="filterClef"><option value="treble">Treble</option><option value="bass">Bass</option></select></label>
    <label class="field">Level<select id="filterLevel"></select></label>
    <label class="field" id="filterVersionField">Challenge version<select id="filterVersion"><option value="auto-v3">Current · auto-next</option><option value="legacy">Previous version</option></select></label>
+   <label class="field" id="filterInversionsField" hidden>Chord positions<select id="filterInversions"><option value="off">Root only</option><option value="on">With inversions</option></select></label>
    <label class="field" id="filterBpmField" hidden>Tempo (BPM)<select id="filterBpm"></select></label>
    <label class="field" id="filterMetroField" hidden>Metronome<select id="filterMetro"><option value="on">On</option><option value="off">Off</option></select></label>
   </div>
@@ -365,11 +367,12 @@ dialog p{font-size:13px;line-height:1.8}
 </dialog>
 <dialog id="helpDialog">
  <div class="dialog-heading"><div><p class="eyebrow">A LITTLE GUIDE</p><h2>Music, one step at a time.</h2></div><button class="icon-button" data-close="helpDialog" aria-label="Close guide">×</button></div>
- <h3>Note Detective & Chord Puzzle</h3><p>Finish 10 correct answers. The timer includes thinking and moving between questions. Every wrong answer adds 3 seconds. Keep trying until you find the right answer. Chords ask for their note names, not octave numbers or chord qualities. Beginner chord exercises are two-note intervals.</p>
+ <h3>Note Detective & Chord Puzzle</h3><p>Finish 10 correct answers. Correct answers automatically advance after a brief check. Every wrong answer adds 3 seconds. Note Detective asks for written pitch names; Chord Puzzle asks for Roman-numeral harmony in C major. Easy chords are Ⅰ, Ⅳ and the complete Ⅴ7.</p>
+ <p>Include inversions is optional at every chord difficulty. Off means root position only. On mixes root position with first and second inversions; seventh chords also include third inversion. The answer remains the chord's Roman numeral, not an inversion figure. The lowest note is not always the root.</p>
  <p>Treble beginner: C4–G4. Bass beginner: G2–D3. Middle C is C4. Higher levels add a wider range, accidentals and chord inversions. Do Re Mi uses fixed do. Read the spelling on the stave: F♯ is not the answer to a written G♭.</p>
  <h3>Rhythm Lab</h3><p>Pass 3 two-bar rhythms at the same tempo, scoring 80/100 or more on each. Your challenge timer includes four-beat count-ins, retries and the time between patterns. It stops after your third pass. Each pattern is fixed for its level; every student gets the same set. There is no extra time penalty: retries already take time.</p>
  <p>Tap once at each note's start. Do not hold for long notes or tap rests. This does not listen to a piano or assess held note lengths. Use speakers or wired headphones: Bluetooth and device latency can affect scoring.</p>
- <h3>Fair comparisons</h3><p>Each game, clef and level has its own board. Rhythm boards also separate BPM and metronome settings. Only unassisted completed rounds are ranked, with one best time per student. Hints or listening during a challenge mark that round as assisted; it still appears in the student's history.</p>
+ <h3>Fair comparisons</h3><p>Each game, clef and level has its own board. Current chord boards also separate root-only and Include inversions rounds. Earlier results stay in their original boards. Rhythm boards separate BPM and metronome settings. Only unassisted completed rounds are ranked, with one best time per student. Hints or listening during a challenge mark that round as assisted; it still appears in the student's history.</p>
  <p>Green improvements compare ranking time with the previous unassisted round under exactly the same settings. Raw time, penalties and accuracy remain visible. Interrupted rounds are not saved. Random note exercises make these practice trends, not standardized examinations.</p>
  <h3>iPad & your records</h3><p>Open the website address in Safari, not the Files HTML preview. On a secure HTTPS website, use Share → Add to Home Screen; wait for “Ready offline” before disconnecting. A local Wi-Fi HTTP address works while the serving computer is on, but does not support offline caching.</p>
  <p>Keep this device, address and browser consistent. There is no cloud sync or login. Export backups regularly, especially before clearing Safari data or moving to the Home Screen app. Students' names never leave the device unless you export or share a backup.</p>
@@ -527,6 +530,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Musi
   function validateConfig(config) {
     requireValid(config && typeof config === 'object', 'game configuration');
     requireValid(config.rulesVersion === undefined || config.rulesVersion === 'auto-v3', 'rules version');
+    requireValid(config.inversions === undefined || (typeof config.inversions === 'boolean' &&
+      config.game === 'chord' && config.rulesVersion === 'auto-v3'), 'inversions setting');
     requireValid(['single', 'chord', 'rhythm'].includes(config.game), 'game');
     const rhythm = config.game === 'rhythm';
     requireValid(rhythm ? config.clef === 'none' :
@@ -538,11 +543,11 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Musi
   }
   const RUN_FIELDS = ['id', 'studentId', 'game', 'clef', 'level', 'bpm',
     'metronome', 'elapsedMs', 'mistakes', 'accuracy', 'assisted',
-    'completedAt', 'completed', 'boardKey', 'adjustedMs', 'rulesVersion'];
+    'completedAt', 'completed', 'boardKey', 'adjustedMs', 'rulesVersion', 'inversions'];
   const INPUT_FIELDS = RUN_FIELDS.filter(key =>
-    !['id', 'completedAt', 'boardKey', 'adjustedMs', 'rulesVersion'].includes(key));
+    !['id', 'completedAt', 'boardKey', 'adjustedMs', 'rulesVersion', 'inversions'].includes(key));
   function canonicalRun(input, students, imported = false) {
-    objectFields(input, RUN_FIELDS, imported ? RUN_FIELDS.filter(k=>k!=='rulesVersion') : INPUT_FIELDS);
+    objectFields(input, RUN_FIELDS, imported ? RUN_FIELDS.filter(k=>!['rulesVersion','inversions'].includes(k)) : INPUT_FIELDS);
     validateConfig(input);
     const studentId = identifier(input.studentId);
     requireValid(students.some(student => student.id === studentId), 'student reference');
@@ -570,7 +575,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Musi
   function boardKey(config) {
     validateConfig(config);
     return [config.rulesVersion || RULES_VERSION, config.game, config.clef, config.level,
-      config.bpm, config.metronome ? 'on' : 'off'].join('|');
+      config.bpm, config.metronome ? 'on' : 'off'].join('|')+(config.inversions?'|inversions':'');
   }
   function chronological(a, b) {
     return a.completedAt.localeCompare(b.completedAt) || a.id.localeCompare(b.id);
@@ -787,19 +792,27 @@ function choices(level){
  if(!Number.isInteger(level)||!levels[level])throw Error('Invalid chord level.');
  return [...levels[level]];
 }
-function question(clef,level,rng=Math.random){
+function question(clef,level,rng=Math.random,{inversions=false}={}){
  if(!['treble','bass'].includes(clef))throw Error('Invalid clef.');
  const pool=choices(level),value=rng();
  if(!Number.isFinite(value)||value<0||value>=1)throw Error('Invalid random value.');
  const label=pool[Math.floor(value*pool.length)],spelling=chords[label];
  let octave=clef==='bass'?2:4,previous=-1;
- const notes=spelling.map(pitch=>{
+ let notes=spelling.map(pitch=>{
   const letter='cdefgab'.indexOf(pitch[0]);
   if(letter<=previous)octave++;
   previous=letter;return pitch+'/'+octave;
  });
+ let inversion=0;
+ if(inversions){
+  const v=rng();if(!Number.isFinite(v)||v<0||v>=1)throw Error('Invalid random value.');
+  inversion=Math.floor(v*notes.length);
+  const shift=(n,delta)=>{const [p,o]=n.split('/');return p+'/'+(+o+delta)};
+  notes=[...notes.slice(inversion),...notes.slice(0,inversion).map(n=>shift(n,1))];
+  if(Number(notes.at(-1).split('/')[1])>(clef==='bass'?3:5))notes=notes.map(n=>shift(n,-1));
+ }
  return {notes,answers:[label],functionLabel:label,key:'C major',task:'function',
-  root:spelling[0][0].toUpperCase()+spelling[0].slice(1),inversion:0};
+  root:spelling[0][0].toUpperCase()+spelling[0].slice(1),inversion};
 }
 const api={choices,question};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -822,7 +835,7 @@ function createChallenge(config,{clock=()=>performance.now(),rng=Math.random}={}
  const patternIndices=[0,1,2,3,1,2];let patternIndex=0;
  const deck=Array.from({length:rhythm?3:10},()=>rhythm?
   M.rhythmQuestion(config.level,()=>patternIndices[patternIndex++]/4):
-  config.game==='chord'?Q.question(config.clef,config.level,rng):M.noteQuestion(config.clef,config.level,config.game,rng));
+  config.game==='chord'?Q.question(config.clef,config.level,rng,{inversions:config.inversions===true}):M.noteQuestion(config.clef,config.level,config.game,rng));
  function elapsed(){return s.startedAt===null?0:Math.max(1,Math.round((s.finishedAt??clock())-s.startedAt));}
  function snapshot(){return JSON.parse(JSON.stringify({...s,question:deck[s.index],elapsedMs:elapsed()}));}
  function start(){if(s.status!=='ready')throw Error('This round has already started.');s.startedAt=clock();s.status='active';}
@@ -1045,17 +1058,17 @@ function renderStudent(){
  $('deleteStudent').disabled=!studentId||!store;
 }
 function config(){
- return {...(game==='rhythm'?{}:{rulesVersion:'auto-v3'}),game,clef:game==='rhythm'?'none':$('clef').value,level:Number($('level').value),
+ return {...(game==='rhythm'?{}:{rulesVersion:'auto-v3'}),...(game==='chord'&&$('inversions').checked?{inversions:true}:{}),game,clef:game==='rhythm'?'none':$('clef').value,level:Number($('level').value),
   bpm:game==='rhythm'?Number($('tempo').value):0,metronome:game==='rhythm'&&$('metronome').checked};
 }
 function filters(){
  const g=$('filterGame').value;
- return {...(g!=='rhythm'&&$('filterVersion').value==='auto-v3'?{rulesVersion:'auto-v3'}:{}),game:g,clef:g==='rhythm'?'none':$('filterClef').value,level:Number($('filterLevel').value),
+ return {...(g!=='rhythm'&&$('filterVersion').value==='auto-v3'?{rulesVersion:'auto-v3'}:{}),...(g==='chord'&&$('filterVersion').value==='auto-v3'&&$('filterInversions').value==='on'?{inversions:true}:{}),game:g,clef:g==='rhythm'?'none':$('filterClef').value,level:Number($('filterLevel').value),
   bpm:g==='rhythm'?Number($('filterBpm').value):0,metronome:g==='rhythm'&&$('filterMetro').value==='on'};
 }
 function conditionLabel(c){
  return GAMES[c.game]+' · '+(c.game==='rhythm'?`Level ${c.level} · ${c.bpm} BPM · metronome ${c.metronome?'on':'off'}`:
-  `${c.clef==='treble'?'Treble':'Bass'} · ${(c.game==='chord'&&c.rulesVersion?CHORD_LEVELS:NOTE_LEVELS)[c.level-1]} · ${c.rulesVersion?'Auto-next':'Previous version'}`);
+  `${c.clef==='treble'?'Treble':'Bass'} · ${(c.game==='chord'&&c.rulesVersion?CHORD_LEVELS:NOTE_LEVELS)[c.level-1]} · ${c.rulesVersion?'Auto-next':'Previous version'}${c.game==='chord'&&c.rulesVersion?' · '+(c.inversions?'With inversions':'Root only'):''}`);
 }
 function active(){return session?.snapshot().status==='active';}
 function askToLeave(){
@@ -1074,7 +1087,7 @@ function abandon(message){
  setLocked(false);if(message)toast(message);
 }
 function setLocked(locked){
- for(const id of ['clef','level','naming','tempo','metronome'])$(id).disabled=locked;
+ for(const id of ['clef','level','naming','tempo','metronome','inversions'])$(id).disabled=locked;
  $('cancelRound').hidden=!locked;
 }
 function refreshLevels(select,g,chosen=1,legacy=false){
@@ -1100,6 +1113,7 @@ function resetGame(){
  text('roundRules',game==='rhythm'?'3 passes at 80+ · count-ins & retries included':'10 correct answers · +3 seconds per mistake');
  text('readyText',game==='chord'?'Recognize 10 chords in C major. Choose the Roman numeral.':'Name 10 notes. Take your time to get them right.');
  $('keyContext').hidden=game!=='chord';
+ text('keyContext',config().inversions?'C major · root position & inversions':'C major · root-position chords');
  if(game==='rhythm')P.drawRhythm($('notation'),session.snapshot().question);
  updateDescriptions();updatePersonalBest();
 }
@@ -1112,7 +1126,7 @@ function updateDescriptions(){
   'Five familiar natural notes.','A wider range, including ledger lines.','A wider range with sharps and flats.'][lv-1]);
  text('fairRule',game==='rhythm'?
   'Pass the same three patterns. Boards separate level, tempo and metronome. Retries take time; accuracy comes first.':
-  'Boards compare the same clef and difficulty. Help is welcome, but assisted rounds stay off the board.');
+  game==='chord'?'Boards separate clef, difficulty and inversion setting. Assisted rounds stay off the board.':'Boards compare the same clef and difficulty. Help is welcome, but assisted rounds stay off the board.');
 }
 function updatePersonalBest(){
  if(!store||!studentId){text('personalBest','—');text('personalBestNote','Choose a student to keep your progress.');return;}
@@ -1126,6 +1140,7 @@ function showGame(g){
  document.querySelectorAll('[data-game]').forEach(b=>b.classList.toggle('active',b.dataset.game===g));
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));
  $('clefField').hidden=g==='rhythm';$('namingField').hidden=g!=='single';$('rhythmSettings').hidden=g!=='rhythm';$('gameSoundsField').hidden=g==='rhythm';
+ $('inversionsField').hidden=g!=='chord';
  refreshLevels($('level'),g);
  text('chapter',(g==='single'?'01 / ':g==='chord'?'02 / ':'03 / ')+GAMES[g].toUpperCase());
  text('gameTitle',g==='single'?'Meet your next note.':g==='chord'?'Find their harmony.':'Let the rhythm find you.');
@@ -1226,7 +1241,7 @@ function hintNote(){
  if(!active()||answerLocked)return;markAssisted();$('noteHint').hidden=false;
  if(game==='chord'){
   text('noteHint',session.snapshot().config.level===1?'In C major: Ⅰ is C–E–G; Ⅳ is F–A–C; Ⅴ7 is G–B–D–F.':
-   'Read the root in C major. Uppercase numerals are major; lowercase are minor. ° means diminished; ø7 means half-diminished. V7/x is the dominant seventh of x.');return;
+   'Find the root in C major, which may not be the lowest note. Uppercase numerals are major; lowercase are minor. ° means diminished; ø7 means half-diminished. V7/x is the dominant seventh of x.');return;
  }
  text('noteHint',session.snapshot().config.clef==='treble'?
   'Treble lines, bottom to top: E G B D F. Spaces: F A C E. ♯ raises a note; ♭ lowers it.':
@@ -1236,7 +1251,7 @@ function roundOutput(){
  const r=session.result();
  return {studentId:sessionStudent,game:r.game,clef:r.clef,level:r.level,bpm:r.bpm,
   metronome:r.metronome,elapsedMs:r.elapsedMs,mistakes:r.mistakes,accuracy:r.accuracy,
-  ...(r.rulesVersion?{rulesVersion:r.rulesVersion}:{}),assisted:r.assisted,completed:true,completedAt:new Date().toISOString(),
+  ...(r.rulesVersion?{rulesVersion:r.rulesVersion}:{}),...(r.inversions?{inversions:true}:{}),assisted:r.assisted,completed:true,completedAt:new Date().toISOString(),
   id:crypto.randomUUID?.()||('run-'+Date.now()+'-'+Math.random().toString(36).slice(2))};
 }
 function comparisonText(delta,first='First recorded round — a lovely starting point.'){return delta===null?first:
@@ -1343,6 +1358,7 @@ function showRecords(type){
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===type));
  const c=config();$('filterGame').value=c.game;$('filterClef').value=c.clef==='none'?'treble':c.clef;
  $('filterVersion').value='auto-v3';
+ $('filterInversions').value=c.inversions?'on':'off';
  populateFilterLevels(c.level);$('filterBpm').value=String(c.bpm||72);$('filterMetro').value=c.metronome?'on':'off';
  renderRecords();
 }
@@ -1359,6 +1375,7 @@ function table(headers){
 function renderRecords(){
  const c=filters(),rhythm=c.game==='rhythm',key=D.boardKey(c);
  $('filterVersionField').hidden=rhythm;
+ $('filterInversionsField').hidden=c.game!=='chord'||!c.rulesVersion;
  $('filterClefField').hidden=rhythm;$('filterBpmField').hidden=!rhythm;$('filterMetroField').hidden=!rhythm;
  text('recordContext',conditionLabel(c));$('recordsContent').replaceChildren();
  text('recordsTitle',view==='leaderboard'?'The studio leaderboard.':'Every little step counts.');
@@ -1383,6 +1400,7 @@ function renderRecords(){
 }
 function playFiltered(){
  const c=filters();showGame(c.game);$('clef').value=c.clef==='none'?'treble':c.clef;$('level').value=c.level;
+ if(c.game==='chord')$('inversions').checked=!!c.inversions;
  if(c.game==='rhythm'){$('tempo').value=c.bpm;text('tempoValue',c.bpm);$('metronome').checked=c.metronome;}
  resetGame();
 }
@@ -1487,7 +1505,7 @@ $('newRound').onclick=()=>{clearToast();resetGame();};
 document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>showGame(b.dataset.game));
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showRecords(b.dataset.view));
 document.querySelector('.brand').onclick=e=>{e.preventDefault();showGame(game);};
-for(const id of ['clef','level','naming','metronome'])$(id).onchange=()=>{if(!active())resetGame();};
+for(const id of ['clef','level','naming','metronome','inversions'])$(id).onchange=()=>{if(!active())resetGame();};
 $('tempo').oninput=()=>{text('tempoValue',$('tempo').value);if(!active())resetGame();};
 document.querySelectorAll('[data-accidental]').forEach(b=>b.onclick=()=>{
  accidental=b.dataset.accidental;
@@ -1495,7 +1513,7 @@ document.querySelectorAll('[data-accidental]').forEach(b=>b.onclick=()=>{
 });
 $('viewBoard').onclick=()=>showRecords('leaderboard');$('backToGame').onclick=()=>showGame(game);
 $('filterGame').onchange=()=>{populateFilterLevels();renderRecords();};
-for(const id of ['filterClef','filterLevel','filterBpm','filterMetro'])$(id).onchange=renderRecords;
+for(const id of ['filterClef','filterLevel','filterBpm','filterMetro','filterInversions'])$(id).onchange=renderRecords;
 $('filterVersion').onchange=()=>{populateFilterLevels(Number($('filterLevel').value));renderRecords();};
 for(let bpm=40;bpm<=120;bpm++)$('filterBpm').append(new Option(String(bpm),bpm));
 $('helpButton').onclick=$('installHelp').onclick=openHelp;
