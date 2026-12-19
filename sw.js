@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='piano-playroom-v2-73cf644702ee84f2';
+const CACHE='piano-playroom-v2-edeb3939493f2f9c';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)));

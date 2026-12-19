@@ -414,7 +414,13 @@ const letters=['c','d','e','f','g','a','b'];
 const semitones={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
 const pick=(xs,rng=Math.random)=>xs[Math.min(xs.length-1,Math.floor(rng()*xs.length))];
 function midi(key){const [name,oct]=key.split('/');return (Number(oct)+1)*12+semitones[name[0]]+(name.slice(1)==='#'?1:name.slice(1)==='b'?-1:0);}
-function noteQuestion(clef,level,mode,rng=Math.random){
+function singlePool(clef,level){
+ const start=clef==='bass'?2:4;
+ if(level===3)return letters.concat(['c#','eb','f#','ab','bb']).flatMap(n=>[n+'/'+start,n+'/'+(start+1)]);
+ if(level===2)return letters.map(n=>n+'/'+start).concat(letters.slice(0,5).map(n=>n+'/'+(start+1)));
+ return clef==='bass'?['g/2','a/2','b/2','c/3','d/3']:['c/4','d/4','e/4','f/4','g/4'];
+}
+function noteQuestion(clef,level,mode,rng=Math.random,candidates){
  let notes;
  if(mode==='chord'){
   const sets=level===1?['c e','d f','e g','f a','g b','a c']:level===2?['c e g','d f a','e g b','f a c','g b d','a c e']:['c e g','d f# a','e g# b','f a c','g b d','a c# e','bb d f','eb g bb','c eb g','d f a','e g b','f ab c','g bb d','a c e'];
@@ -423,10 +429,7 @@ function noteQuestion(clef,level,mode,rng=Math.random){
   notes=chord.map(n=>{if(letters.indexOf(n[0])<last)oct++;last=letters.indexOf(n[0]);return n+'/'+oct;});
   if(level===3){const inv=Math.floor(rng()*3);for(let i=0;i<inv;i++){const [n,o]=notes.shift().split('/');notes.push(n+'/'+(Number(o)+1));}}
  }else{
-  let pool=clef==='bass'?['g/2','a/2','b/2','c/3','d/3']:['c/4','d/4','e/4','f/4','g/4'];
-  if(level>=2){const start=clef==='bass'?2:4;pool=letters.map(n=>n+'/'+start).concat(['c','d','e','f','g'].map(n=>n+'/'+(start+1)));}
-  if(level===3){const start=clef==='bass'?2:4;pool=letters.flatMap(n=>[n+'/'+start,n+'/'+(start+1)]).concat(['c#','eb','f#','ab','bb'].flatMap(n=>[n+'/'+start,n+'/'+(start+1)]));}
-  notes=[pick(pool,rng)];
+  notes=[pick(candidates??singlePool(clef,level),rng)];
  }
  return {notes,answers:notes.map(n=>{const s=n.split('/')[0];return s[0].toUpperCase()+s.slice(1);})};
 }
@@ -462,7 +465,7 @@ function scoreRhythm(targets,taps,tolerance){
  const timing=r.hits?1-0.35*r.error/(r.hits*tolerance):0;
  return {hits:r.hits,misses:a.length-r.hits,extras,score:Math.round(100*r.hits/Math.max(1,a.length+extras)*timing),meanOffsetMs:r.hits?Math.round(1000*r.offsets.reduce((x,y)=>x+y,0)/r.hits):null,offsets:r.offsets};
 }
-const api={midi,noteQuestion,sameAnswers,rhythmQuestion,scoreRhythm};
+const api={midi,singlePool,noteQuestion,sameAnswers,rhythmQuestion,scoreRhythm};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MusicCore=api;
 })(typeof window!=='undefined'?window:globalThis);
 </script>
@@ -833,9 +836,20 @@ function createChallenge(config,{clock=()=>performance.now(),rng=Math.random}={}
  const s={config:{...config},status:'ready',index:0,correct:0,mistakes:0,
   answers:0,attempts:0,scores:[],assisted:false,waiting:false,startedAt:null,finishedAt:null};
  const patternIndices=[0,1,2,3,1,2];let patternIndex=0;
+ // Draw without replacement; keep the letter cooldown across beginner refills.
+ let remaining=[],recent=[];
+ function nextSingle(){
+  if(!remaining.length)remaining=M.singlePool(config.clef,config.level);
+  const eligible=remaining.filter(n=>!recent.includes(n[0]));
+  const q=M.noteQuestion(config.clef,config.level,'single',rng,eligible);
+  const note=q.notes[0];
+  remaining.splice(remaining.indexOf(note),1);
+  recent=[...recent.slice(-1),note[0]];
+  return q;
+ }
  const deck=Array.from({length:rhythm?3:10},()=>rhythm?
   M.rhythmQuestion(config.level,()=>patternIndices[patternIndex++]/4):
-  config.game==='chord'?Q.question(config.clef,config.level,rng,{inversions:config.inversions===true}):M.noteQuestion(config.clef,config.level,config.game,rng));
+  config.game==='chord'?Q.question(config.clef,config.level,rng,{inversions:config.inversions===true}):nextSingle());
  function elapsed(){return s.startedAt===null?0:Math.max(1,Math.round((s.finishedAt??clock())-s.startedAt));}
  function snapshot(){return JSON.parse(JSON.stringify({...s,question:deck[s.index],elapsedMs:elapsed()}));}
  function start(){if(s.status!=='ready')throw Error('This round has already started.');s.startedAt=clock();s.status='active';}
